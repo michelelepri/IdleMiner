@@ -1,15 +1,14 @@
-﻿namespace IdleMiner.Services
+﻿namespace Service.Services
 {
    #region using
 
    using System;
    using System.Collections.Generic;
    using System.Diagnostics;
-   using System.Linq;
    using System.Runtime.InteropServices;
-   using System.Text;
    using System.Threading;
    using Common.Logging;
+   using Service;
 
    #endregion
    public class ProcessManagerService : DisposableBaseClass
@@ -21,22 +20,14 @@
       private bool _closing;
       private CommandConfig _commands;
 
-      [DllImport("User32.dll")]
-      private static extern bool GetLastInputInfo(ref LastInputInfo plii);
 
       private List<ProcessStartInfoWrap> _miningProcesses;
-      private readonly TimeSpan _startAfterDelay  = new TimeSpan(0, 0, 5);
+      private readonly TimeSpan _startAfterDelay;
 
-      internal struct LastInputInfo
+      public ProcessManagerService(int idleMinutes)
       {
-         public uint cbSize;
-         public uint dwTime;
-      }
-
-      public ProcessManagerService()
-      {
+         _startAfterDelay = new TimeSpan(0, idleMinutes, 0);
          _closing = false;
-
       }
 
       private List<ProcessStartInfoWrap> StartAll()
@@ -458,6 +449,13 @@
                Job = null;
             }
          }
+      }
+      [DllImport("User32.dll")]
+      private static extern bool GetLastInputInfo(ref LastInputInfo plii);
+      internal struct LastInputInfo
+      {
+         public uint cbSize;
+         public uint dwTime;
       }
    }
 }

@@ -1,6 +1,4 @@
-﻿using IdleMiner.Properties;
-
-namespace IdleMiner
+﻿namespace Service
 {
     partial class MainForm
     {
@@ -78,7 +76,7 @@ namespace IdleMiner
          this.tabPageAdvanced.Padding = new System.Windows.Forms.Padding(3);
          this.tabPageAdvanced.Size = new System.Drawing.Size(263, 154);
          this.tabPageAdvanced.TabIndex = 1;
-         this.tabPageAdvanced.Text = global::IdleMiner.Properties.Resources.Advanced;
+         this.tabPageAdvanced.Text = global::Service.Properties.Resources.Advanced;
          this.tabPageAdvanced.UseVisualStyleBackColor = true;
          // 
          // MainForm
@@ -92,7 +90,7 @@ namespace IdleMiner
          this.MaximizeBox = false;
          this.MinimizeBox = false;
          this.Name = "MainForm";
-         this.Text = "IdleMiner";
+         this.Text = "Service";
          this.TopMost = true;
          this.FormClosing += new System.Windows.Forms.FormClosingEventHandler(this.MainFormFormClosing);
          this.Shown += new System.EventHandler(this.MainFormShown);

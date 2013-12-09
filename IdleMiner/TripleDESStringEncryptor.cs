@@ -1,10 +1,10 @@
-﻿using System;
-using System.Security.Cryptography;
-using System.Text;
-
-namespace IdleMiner
+﻿namespace Service
 {
-    public class TripleDESStringEncryptor
+   using System;
+   using System.Security.Cryptography;
+   using System.Text;
+
+   public class TripleDESStringEncryptor
     {
        private readonly TripleDESCryptoServiceProvider _provider;
         private readonly UTF8Encoding UTF8 = new UTF8Encoding();

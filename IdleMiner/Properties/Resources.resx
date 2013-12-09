@@ -117,43 +117,6 @@
   <resheader name="writer">
     <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
   </resheader>
-  <data name="Poclbm_Is_Being_Slow_Message" xml:space="preserve">
-    <value>poclbm is taking longer than expected to give me a list of devices.  Would you like to continue waiting?</value>
-  </data>
-  <data name="Poclbm_Is_Being_Slow_Title" xml:space="preserve">
-    <value>Continue waiting?</value>
-  </data>
-  <data name="Settings_Loading_Error_Title" xml:space="preserve">
-    <value>Error Loading Settings</value>
-  </data>
-  <data name="Settings_Loading_Error_Message" xml:space="preserve">
-    <value>Error loading settings from registry
-{0}
-Defaults will be loaded instead.</value>
-  </data>
-  <assembly alias="System.Windows.Forms" name="System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089" />
-  <data name="C21" type="System.Resources.ResXFileRef, System.Windows.Forms">
-    <value>..\res\C21.ico;System.Drawing.Icon, System.Drawing, Version=2.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a</value>
-  </data>
-  <data name="Poclbm_Error_Title" xml:space="preserve">
-    <value>poclbm Error</value>
-  </data>
-  <data name="Poclbm_Device_Loading_Error_Message" xml:space="preserve">
-    <value>There was an error loading devices available to poclbm:
-{0}</value>
-  </data>
-  <data name="Use_Vectors_Label" xml:space="preserve">
-    <value>Use vectors?</value>
-  </data>
-  <data name="Begin_Mining_When_Label" xml:space="preserve">
-    <value>Begin mining when computer has been idle for:</value>
-  </data>
-  <data name="Brought_To_You_By" xml:space="preserve">
-    <value>Brought to you by JonnyFunFun</value>
-  </data>
-  <data name="OpenCL_Device_Label" xml:space="preserve">
-    <value>OpenCL Device:</value>
-  </data>
   <data name="Advanced" xml:space="preserve">
     <value>Advanced</value>
   </data>
@@ -163,44 +126,16 @@ Defaults will be loaded instead.</value>
   <data name="Basic" xml:space="preserve">
     <value>Basic</value>
   </data>
-  <data name="Miner_Settings_Label" xml:space="preserve">
-    <value>Miner Settings</value>
-  </data>
   <data name="Exit_Label" xml:space="preserve">
     <value>Exit</value>
   </data>
   <data name="Application_Title" xml:space="preserve">
-    <value>IdleMiner</value>
-  </data>
-  <data name="Minimized_Balloon_Title" xml:space="preserve">
-    <value>IdleMiner Minimized</value>
-  </data>
-  <data name="Minimized_Balloon_Text" xml:space="preserve">
-    <value>IdleMiner has been minimized to the tray.  To exit, right click the icon.  To open the settings window, double click it. Click this balloon to hide this message forever.</value>
-  </data>
-  <data name="Running" type="System.Resources.ResXFileRef, System.Windows.Forms">
-    <value>..\res\servicerunning.ico;System.Drawing.Icon, System.Drawing, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a</value>
+    <value>Service</value>
   </data>
   <data name="Invalid_URL_Message" xml:space="preserve">
     <value>That is not a valid URL!</value>
   </data>
   <data name="Invalid_URL_Title" xml:space="preserve">
     <value>Invalid URL</value>
-  </data>
-  <data name="Unable_To_Parse_Time_Message" xml:space="preserve">
-    <value>Unable to parse that timespan.  Please try a delay such as:
-1 day 2 hours 10 minutes 30 seconds</value>
-  </data>
-  <data name="Unable_To_Parse_Time_Title" xml:space="preserve">
-    <value>Invalid time</value>
-  </data>
-  <data name="mining" type="System.Resources.ResXFileRef, System.Windows.Forms">
-    <value>..\res\mining.ico;System.Drawing.Icon, System.Drawing, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a</value>
-  </data>
-  <data name="Unable_To_Find_poclbm_Message">
-    <value xml:space="preserve">Unable to find poclbm.exe! Please check to ensure that the poclbm miner exists in the same path as IdleMiner!</value>
-  </data>
-  <data name="Unable_To_Find_poclbm_Title">
-    <value xml:space="preserve">Cannot find miner</value>
   </data>
 </root>

@@ -1,4 +1,4 @@
-﻿namespace IdleMiner
+﻿namespace Service
 {
    #region using
 

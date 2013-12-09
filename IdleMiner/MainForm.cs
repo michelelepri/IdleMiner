@@ -1,29 +1,12 @@
-﻿using System.Data;
-
-namespace IdleMiner
+﻿namespace Service
 {
    #region using
 
    using System;
-   using System.Drawing;
-   using System.Globalization;
    using System.IO;
-   using System.Collections.Generic;
-   using System.ComponentModel;
-   using System.Linq;
-   using System.Management;
-   using System.Security.Cryptography;
-   using System.Text;
-   using System.Text.RegularExpressions;
-   using System.Threading;
-   using System.Diagnostics;
    using System.Windows.Forms;
    using Common.Logging;
-   using IdleMiner.Properties;
-   using IdleMiner.Services;
-   using Microsoft.Win32;
-   using System.Security;
-   using System.Runtime.InteropServices;
+   using Service.Services;
 
    #endregion
    public partial class MainForm : Form

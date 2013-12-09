@@ -1,4 +1,4 @@
-﻿namespace IdleMiner
+﻿namespace Service
 {
    #region using
 
@@ -6,10 +6,7 @@
    using System.Diagnostics;
    using System.Threading;
    using System.Windows.Forms;
-   using System.IO;
    using Common.Logging;
-   using Microsoft.Win32;
-   using IdleMiner.Properties;
 
    #endregion
    static class Program

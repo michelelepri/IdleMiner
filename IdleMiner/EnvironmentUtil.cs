@@ -1,14 +1,11 @@
-using System;
-using System.Diagnostics;
-
-namespace IdleMiner
+namespace Service
 {
    #region using
 
-   
+   using System;
+   using System.Diagnostics;
 
    #endregion
-
    public static class EnvironmentUtil
    {
       #region GetUserID

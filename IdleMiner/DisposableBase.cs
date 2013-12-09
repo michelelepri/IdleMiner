@@ -1,11 +1,9 @@
-﻿using System;
-using System.ComponentModel;
-
-namespace IdleMiner
+﻿namespace Service
 {
    #region using
 
-   
+   using System;
+   using System.ComponentModel;
 
    #endregion
    /// <summary>

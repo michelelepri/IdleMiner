@@ -1,9 +1,10 @@
-﻿namespace Service.Services
+﻿namespace Service
 {
    #region using
 
    using System;
    using System.Runtime.InteropServices;
+   using Service.Services;
 
    #endregion
    /// <summary>

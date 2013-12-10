@@ -3,9 +3,11 @@
    #region using
 
    using System;
+   using System.Configuration;
    using System.IO;
    using System.Windows.Forms;
    using Common.Logging;
+   using Service.Properties;
    using Service.Services;
 
    #endregion
@@ -19,7 +21,7 @@
       {
          InitializeComponent();
 
-         _processManagerService = new ProcessManagerService();
+         _processManagerService = new ProcessManagerService(Settings.Default.IdleSeconds, Settings.Default.MaxPerc);
       }
 
       protected override void OnLoad(EventArgs e)

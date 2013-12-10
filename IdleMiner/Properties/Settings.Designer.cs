@@ -26,9 +26,18 @@ namespace Service.Properties {
         [global::System.Configuration.ApplicationScopedSettingAttribute()]
         [global::System.Diagnostics.DebuggerNonUserCodeAttribute()]
         [global::System.Configuration.DefaultSettingValueAttribute("10")]
-        public int IdleMinutes {
+        public int IdleSeconds {
             get {
-                return ((int)(this["IdleMinutes"]));
+                return ((int)(this["IdleSeconds"]));
+            }
+        }
+        
+        [global::System.Configuration.ApplicationScopedSettingAttribute()]
+        [global::System.Diagnostics.DebuggerNonUserCodeAttribute()]
+        [global::System.Configuration.DefaultSettingValueAttribute("50")]
+        public int MaxPerc {
+            get {
+                return ((int)(this["MaxPerc"]));
             }
         }
     }

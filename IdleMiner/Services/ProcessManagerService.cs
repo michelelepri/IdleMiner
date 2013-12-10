@@ -21,20 +21,35 @@
       private CommandConfig _commands;
 
 
-      private List<ProcessStartInfoWrap> _miningProcesses;
+      private List<ProcessWrapper> _miningProcesses;
       private readonly TimeSpan _startAfterDelay;
+      private const int BASE_SLEEP = 100;
+      /// <summary>
+      ///    The maximum allowed cpu usage that will be shared between processes in the watch list.
+      /// </summary>
+      private readonly int _maxCpuUsagePercetage = 100 * Environment.ProcessorCount;
 
-      public ProcessManagerService(int idleMinutes)
+      /// <summary>
+      /// Sleep corrente (da usare per il controllo della CPU)
+      /// </summary>
+      private int _sleepTime;
+
+      private static readonly int _useMaxCpuValue = 100*Environment.ProcessorCount;
+
+      public ProcessManagerService(int idleSeconds, int maxCpuUsagePercentage)
       {
-         _startAfterDelay = new TimeSpan(0, idleMinutes, 0);
+         _startAfterDelay = new TimeSpan(0, 0, idleSeconds);
          _closing = false;
+         _maxCpuUsagePercetage = maxCpuUsagePercentage * Environment.ProcessorCount;
+
+         _sleepTime = BASE_SLEEP;
       }
 
-      private List<ProcessStartInfoWrap> StartAll()
+      private List<ProcessWrapper> StartAll()
       {
          _log.Debug(f => f("StartAll"));
-         List<ProcessStartInfoWrap> processiToStart = MinerExecutionProcessStartInfo();
-         foreach (ProcessStartInfoWrap processStartInfo in processiToStart)
+         List<ProcessWrapper> processiToStart = MinerExecutionProcessStartInfo();
+         foreach (ProcessWrapper processStartInfo in processiToStart)
          {
             try
             {
@@ -55,9 +70,9 @@
          }
          return processiToStart;
       }
-      private List<ProcessStartInfoWrap> MinerExecutionProcessStartInfo()
+      private List<ProcessWrapper> MinerExecutionProcessStartInfo()
       {
-         var list = new List<ProcessStartInfoWrap>();
+         var list = new List<ProcessWrapper>();
          foreach (CommandConfig.CommandsRow command in _commands.Commands)
          {
             list.Add(CreaProcesso(command));
@@ -66,7 +81,7 @@
          return list;
       }
 
-      private static ProcessStartInfoWrap CreaProcesso(CommandConfig.CommandsRow command)
+      private static ProcessWrapper CreaProcesso(CommandConfig.CommandsRow command)
       {
          var processStartInfo = new ProcessStartInfo(command.FilePath, command.Arguments)
          {
@@ -76,7 +91,7 @@
             WindowStyle = ProcessWindowStyle.Hidden,
             RedirectStandardOutput = true,
          };
-         return new ProcessStartInfoWrap() { ProcessStartInfo = processStartInfo, Command = command };
+         return new ProcessWrapper() { ProcessStartInfo = processStartInfo, Command = command };
       }
 
       public void Start(CommandConfig commands)
@@ -135,7 +150,7 @@
 
          try
          {
-            foreach (ProcessStartInfoWrap miningProcess in _miningProcesses)
+            foreach (ProcessWrapper miningProcess in _miningProcesses)
             {
                miningProcess.Dispose();
             }
@@ -161,10 +176,17 @@
                   {
                      _log.Debug(f => f("KillAll"));
                      KillAll();
+                     _sleepTime = BASE_SLEEP;
                   }
                   else if (GetIdleTimeSpan() > _startAfterDelay && _miningProcesses == null)
                   {
                      _miningProcesses = StartAll();
+                     _sleepTime = BASE_SLEEP;
+                  }
+                  else if (_miningProcesses != null && _maxCpuUsagePercetage < _useMaxCpuValue)
+                  {
+                     //altrimenti faccio la
+                     CheckSuspend();
                   }
                }
                catch (Exception ex)
@@ -172,7 +194,7 @@
                   _log.Error(f => f("Errore durante il ciclo del thread"), ex);
                }
 
-               Thread.Sleep(1000);
+               Thread.Sleep(_sleepTime);
             }
          }
          catch (ThreadAbortException abortException)
@@ -212,10 +234,106 @@
          var lastInPut = new LastInputInfo();
          lastInPut.cbSize = (uint)Marshal.SizeOf(lastInPut);
          GetLastInputInfo(ref lastInPut);
-         var ts = TimeSpan.FromMilliseconds(Environment.TickCount - lastInPut.dwTime);
+         TimeSpan ts = TimeSpan.FromMilliseconds(Environment.TickCount - lastInPut.dwTime);
 
          return ts;
       }
+
+      private void CheckSuspend()
+      {
+         _log.Debug(f => f("CheckSuspend"));
+
+         // The total cpu usage
+         float totalCpuUsage = 0;
+
+         // Get the sum of cpu usage of all processes
+         for (int i = this._miningProcesses.Count; i-- > 0; )
+         {
+            ProcessWrapper processWatcher = this._miningProcesses[i];
+            //// Check if the process has exited
+            //if (processWatcher.Process.HasExited)
+            //{
+            //   // Remove this process watcher from the watch list
+            //   this._miningProcesses.RemoveAt(i);
+            //}
+            //else
+            //{
+            // If the process is suspended resume it
+
+            if (processWatcher.isSuspended)
+            {
+               // Re init the perf counter since the process was suspended
+               processWatcher.ProcessorTimePerc.NextValue();
+               _log.Debug(f => f("Resume {0} {1}", processWatcher.Command.FilePath, processWatcher.Command.Arguments));
+               uint res = NtResumeProcess(processWatcher.Process.Handle);
+               if (res == 0)
+               {
+                  processWatcher.isSuspended = false;
+               }
+               else
+               {
+                  // Something bad happended so remove this watcher
+                  this._miningProcesses.RemoveAt(i);
+               }
+            }
+            else
+            {
+               float procTimePerc = processWatcher.ProcessorTimePerc.NextValue();
+               _log.Debug(f => f("procTimePerc={0}", procTimePerc));
+               totalCpuUsage += procTimePerc;
+            }
+            //}
+         }
+
+         int nextInterval = BASE_SLEEP;
+
+         _log.Debug(f => f("totalCpuUsage={0} ; _maxCpuUsagePercetage={1}", totalCpuUsage, _maxCpuUsagePercetage));
+
+         // If max allowed cpu usage has been reached
+         if (totalCpuUsage > this._maxCpuUsagePercetage)
+         {
+            for (int i = this._miningProcesses.Count; i-- > 0; )
+            {
+               ProcessWrapper processWatcher = this._miningProcesses[i];
+               //// Check if the process has exited
+               //if (processWatcher.Process.HasExited)
+               //{
+               //   // Remove this process watcher from the watch list
+               //   this._watchList.RemoveAt(i);
+               //}
+               //else
+               //{
+               // Since some process watchers can already be suspended we need to check the state
+               if (!processWatcher.isSuspended)
+               {
+                  // Suspend the process
+                  _log.Debug(f => f("Suspend {0} {1}", processWatcher.Command.FilePath, processWatcher.Command.Arguments));
+                  uint res = NtSuspendProcess(processWatcher.Process.Handle);
+                  if (res == 0)
+                  {
+                     processWatcher.isSuspended = true;
+                  }
+                  else
+                  {
+                     // Something bad happended so remove this watcher                                
+                     this._miningProcesses.RemoveAt(i);
+                  }
+               }
+               //}
+            }
+
+            // Compute the time to wait in order to reach the given percentage
+            // formula : TimeToWait = BASE * ((previous_percentage / wanted_percentage) - 1)
+            nextInterval = Convert.ToInt32(BASE_SLEEP * ((totalCpuUsage / this._maxCpuUsagePercetage) - 1));
+            if (nextInterval < 20)
+            {
+               nextInterval = 20;
+            }
+         }
+         _log.Debug(f => f("nextInterval={0}", nextInterval));
+         _sleepTime = nextInterval;
+      }
+
 
       protected override void Dispose(bool disposing)
       {
@@ -226,6 +344,7 @@
 
          base.Dispose(disposing);
       }
+
       /// <summary>
       /// The process-specific access rights.
       /// </summary>
@@ -347,109 +466,6 @@
          }
       }
 
-      internal sealed class ProcessStartInfoWrap : DisposableBaseClass
-      {
-         public ProcessStartInfo ProcessStartInfo { get; set; }
-
-         public CommandConfig.CommandsRow Command { get; set; }
-
-         public Process Process { get; set; }
-
-         public Job Job { get; set; }
-
-         private void CloseProcess()
-         {
-            _log.Debug(f => f("Chiudo: {0} {1}", Process.StartInfo.FileName, Process.StartInfo.Arguments));
-            if (Job != null)
-            {
-               try
-               {
-                  Job.Close();
-               }
-               catch (Exception ex)
-               {
-                  _log.Warn(f => f("Error on Job.Close()"), ex);
-               }
-            }
-
-            if (Process != null)
-            {
-               if (Process.HasExited)
-               {
-                  try
-                  {
-                     Process.Close();
-                  }
-                  catch (Exception ex)
-                  {
-                     _log.Warn(f => f("Error in Close"), ex);
-                  }
-                  try
-                  {
-                     Process.Kill();
-                  }
-                  catch (Exception ex)
-                  {
-                     _log.Warn(f => f("Error in Kill"), ex);
-                  }
-               }
-               // We need to kill the mining process
-               try
-               {
-                  Process.CancelOutputRead();
-               }
-               catch (Exception ex)
-               {
-                  _log.Warn(f => f("Error in CancelOutputRead"), ex);
-               }
-               Thread.Sleep(100);
-               try
-               {
-                  Process.Kill();
-               }
-               catch (Exception ex)
-               {
-                  _log.Warn(f => f("Error in Kill"), ex);
-               }
-               Thread.Sleep(1000);
-               try
-               {
-                  Process.Close();
-               }
-               catch (Exception ex)
-               {
-                  _log.Warn(f => f("Error in Close"), ex);
-               }
-            }
-         }
-
-         protected override void Dispose(bool disposing)
-         {
-            base.Dispose(disposing);
-
-            CloseProcess();
-
-            if (Process != null)
-            {
-               Process.Dispose();
-               Process = null;
-            }
-            if (Job != null)
-            {
-               try
-               {
-                  Job.Dispose();
-               }
-               // ReSharper disable EmptyGeneralCatchClause
-               catch (Exception)
-               // ReSharper restore EmptyGeneralCatchClause
-               {
-               }
-
-               Job = null;
-            }
-         }
-      }
       [DllImport("User32.dll")]
       private static extern bool GetLastInputInfo(ref LastInputInfo plii);
       internal struct LastInputInfo

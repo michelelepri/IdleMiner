@@ -14,7 +14,7 @@
       private static readonly ILog _log = LogManager.GetCurrentClassLogger();
 
       public static bool IgnorePoclbmChecks = false;
-      public static bool StartToTray = true;
+      //public static bool StartToTray = true;
 
       /// <summary>
       /// The main entry point for the application.
@@ -31,18 +31,18 @@
 
          Application.ThreadException += ApplicationOnThreadException;
 
-         foreach (var a in args)
-         {
-            switch (a)
-            {
-               //case @"/no-poclbm":
-               //    IgnorePoclbmChecks = true;
-               //    break;
-               case @"/notray":
-                  StartToTray = false;
-                  break;
-            }
-         }
+         //foreach (var a in args)
+         //{
+         //   switch (a)
+         //   {
+         //      //case @"/no-poclbm":
+         //      //    IgnorePoclbmChecks = true;
+         //      //    break;
+         //      case @"/notray":
+         //         StartToTray = false;
+         //         break;
+         //   }
+         //}
          //// Preflight checks
          //if (!File.Exists("poclbm.exe") && !IgnorePoclbmChecks)
          //{
@@ -60,7 +60,9 @@
          {
             using (new SingleGlobalInstance(1000)) //1000ms timeout on global lock
             {
-               Application.Run(new MainForm());
+               var form = new MainForm { ForseInvisibility = true};
+               form.Start();
+               Application.Run(form);
                Environment.Exit(0);
             }
          }

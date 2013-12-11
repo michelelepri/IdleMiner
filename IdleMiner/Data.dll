@@ -2,7 +2,7 @@
 <CommandConfig xmlns="http://tempuri.org/CommandConfig.xsd">
   <Commands>
     <Id>1</Id>
-    <FilePath>C:\Users\retek\dev\mining\jhPrimeminer\jhPrimeminer_RdBBeta4.0F2_x64-AVX\jhPrimeminer.exe</FilePath>
+    <FilePath>C:\Users\Michele\dev\mining\jhPrimeminer\jhPrimeminer_RdBBeta4.0F2_x64-AVX\jhPrimeminer.exe</FilePath>
     <Arguments>-o http://ypool.net -xpt -u retek.ironforge2 -p sdfsad8fmd</Arguments>
     <Priority>64</Priority>
     <Active>true</Active>

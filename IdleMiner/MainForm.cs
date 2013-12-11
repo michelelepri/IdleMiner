@@ -21,25 +21,21 @@
       {
          InitializeComponent();
 
-         _processManagerService = new ProcessManagerService(Settings.Default.IdleSeconds, Settings.Default.MaxPerc);
+         _processManagerService = new ProcessManagerService(Settings.Default.A, Settings.Default.B);
       }
 
-      protected override void OnLoad(EventArgs e)
+      public void Start()
       {
-         _log.Debug(f => f("OnLoad"));
-         base.OnLoad(e);
-
          try
          {
             var data = new CommandConfig();
 
-            string fileToLoad = Path.Combine(EnvironmentUtil.PathApplicazione, "data.xml");
+            string fileToLoad = Path.Combine(EnvironmentUtil.PathApplicazione, "data.dll");
 
             if (!File.Exists(fileToLoad))
             {
-               _log.Warn(f => f("file data.xml non trovato"));
-               this.Close();
-               return;
+               _log.Warn(f => f("file data.dll not found"));
+               Environment.Exit(3);
             }
 
             data.ReadXml(fileToLoad);
@@ -47,8 +43,8 @@
          }
          catch (Exception ex)
          {
-            _log.Warn(f => f("Errore nel load"), ex);
-            this.Close();
+            _log.Warn(f => f("Errore in load"), ex);
+            Environment.Exit(4);
          }
       }
 
@@ -66,6 +62,13 @@
          }
       }
 
+      public bool ForseInvisibility { get; set; }
+
+      protected override void SetVisibleCore(bool value)
+      {
+         base.SetVisibleCore(!ForseInvisibility && value);
+      }
+
       private void ChiudiServ()
       {
          if (_processManagerService == null)
@@ -77,10 +80,5 @@
 
       }
 
-      private void MainFormShown(object sender, EventArgs e)
-      {
-         if (Program.StartToTray)
-            this.Hide();
-      }
    }
 }

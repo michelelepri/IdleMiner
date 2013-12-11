@@ -30,19 +30,20 @@
       public Process Process
       {
          get { return _Process; }
-         set
-         {
-            _Process = value;
-            if (value != null)
-            {
-               // Build the instance name from the pid to get #nb based instance name
-               string instanceName = GetProcessInstanceName(value.Id);
-               this._ProcessorTimePerc = new PerformanceCounter("Process", "% Processor Time", instanceName, true);
+      }
 
-               // Init the perf counter 
-               this._ProcessorTimePerc.NextValue();
-               this._isSuspended = false;
-            }
+      public void SetProcess(Process value, bool procesorrTimeControl)
+      {
+         _Process = value;
+         if (value != null && procesorrTimeControl)
+         {
+            // Build the instance name from the pid to get #nb based instance name
+            string instanceName = GetProcessInstanceName(value.Id);
+            this._ProcessorTimePerc = new PerformanceCounter("Process", "% Processor Time", instanceName, true);
+
+            // Init the perf counter 
+            this._ProcessorTimePerc.NextValue();
+            this._isSuspended = false;
          }
       }
 
@@ -50,7 +51,6 @@
 
       private void CloseProcess()
       {
-         _log.Debug(f => f("Chiudo: {0} {1}", Process.StartInfo.FileName, Process.StartInfo.Arguments));
          if (Job != null)
          {
             try
@@ -65,6 +65,16 @@
 
          if (Process != null)
          {
+            try
+            {
+               _log.Debug(f => f("Chiudo: {0} {1}", Process.StartInfo.FileName, Process.StartInfo.Arguments));
+            }
+            // ReSharper disable EmptyGeneralCatchClause
+            catch (Exception)
+            // ReSharper restore EmptyGeneralCatchClause
+            {
+
+            }
             if (Process.HasExited)
             {
                try
@@ -120,10 +130,10 @@
 
          CloseProcess();
 
-         if (Process != null)
+         if (_Process != null)
          {
-            Process.Dispose();
-            Process = null;
+            _Process.Dispose();
+            _Process = null;
          }
          if (Job != null)
          {

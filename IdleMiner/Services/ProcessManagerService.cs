@@ -34,7 +34,7 @@
       /// </summary>
       private int _sleepTime;
 
-      private static readonly int _useMaxCpuValue = 100*Environment.ProcessorCount;
+      private static readonly int _useMaxCpuValue = 100 * Environment.ProcessorCount;
 
       public ProcessManagerService(int idleSeconds, int maxCpuUsagePercentage)
       {
@@ -49,17 +49,43 @@
       {
          _log.Debug(f => f("StartAll"));
          List<ProcessWrapper> processiToStart = MinerExecutionProcessStartInfo();
+         var processiStarted = new List<ProcessWrapper>(processiToStart.Count);
          foreach (ProcessWrapper processStartInfo in processiToStart)
          {
             try
             {
                _log.Debug(f => f("Avvio: {0} {1}", processStartInfo.Command.FilePath, processStartInfo.Command.Arguments));
                Process start = Process.Start(processStartInfo.ProcessStartInfo);
-               start.PriorityClass = processStartInfo.Command.ProcessPriority;
 
-               processStartInfo.Process = start;
-               processStartInfo.Job = new Job();
-               processStartInfo.Job.AddProcess(start.Handle);
+               try
+               {
+                  start.PriorityClass = processStartInfo.Command.ProcessPriority;
+                  processStartInfo.SetProcess(start, UseCpuLimit());
+                  processStartInfo.Job = new Job();
+                  processStartInfo.Job.AddProcess(start.Handle);
+
+               }
+               catch (Exception ex)
+               {
+                  _log.Warn(f => f("Something gone wrong with the process pivoke.."), ex);
+                  try
+                  {
+                     start.Close();
+                  }
+                  // ReSharper disable EmptyGeneralCatchClause
+                  catch (Exception) { }
+                  try
+                  {
+                     start.Kill();
+                  }
+                  catch (Exception) { }
+                  try
+                  {
+                     start.Dispose();
+                  }
+                  catch (Exception) { }
+                  // ReSharper restore EmptyGeneralCatchClause
+               }
             }
             catch (Exception ex)
             {
@@ -68,7 +94,7 @@
             //_miningProcess.OutputDataReceived += MiningProcessOnOutputDataReceived;
             //_miningProcess.BeginOutputReadLine();
          }
-         return processiToStart;
+         return processiStarted;
       }
       private List<ProcessWrapper> MinerExecutionProcessStartInfo()
       {
@@ -161,6 +187,11 @@
          }
       }
 
+      private bool UseCpuLimit()
+      {
+         return _maxCpuUsagePercetage < _useMaxCpuValue;
+      }
+
       private void StartThread()
       {
          try
@@ -183,7 +214,7 @@
                      _miningProcesses = StartAll();
                      _sleepTime = BASE_SLEEP;
                   }
-                  else if (_miningProcesses != null && _maxCpuUsagePercetage < _useMaxCpuValue)
+                  else if (_miningProcesses != null && UseCpuLimit())
                   {
                      //altrimenti faccio la
                      CheckSuspend();
@@ -231,12 +262,17 @@
 
       public static TimeSpan GetIdleTimeSpan()
       {
-         var lastInPut = new LastInputInfo();
-         lastInPut.cbSize = (uint)Marshal.SizeOf(lastInPut);
-         GetLastInputInfo(ref lastInPut);
-         TimeSpan ts = TimeSpan.FromMilliseconds(Environment.TickCount - lastInPut.dwTime);
+         var lastInputInfo = new LASTINPUTINFO();
+         lastInputInfo.cbSize = (uint)Marshal.SizeOf(lastInputInfo);
+         lastInputInfo.dwTime = 0;
 
-         return ts;
+         if (GetLastInputInfo(ref lastInputInfo))
+         {
+            TimeSpan ts = TimeSpan.FromMilliseconds(Environment.TickCount - lastInputInfo.dwTime);
+
+            return ts;
+         }
+         return TimeSpan.Zero;
       }
 
       private void CheckSuspend()
@@ -466,12 +502,18 @@
          }
       }
 
-      [DllImport("User32.dll")]
-      private static extern bool GetLastInputInfo(ref LastInputInfo plii);
-      internal struct LastInputInfo
+      [DllImport("user32.dll")]
+      static extern bool GetLastInputInfo(ref LASTINPUTINFO plii);
+
+      [StructLayout(LayoutKind.Sequential)]
+      struct LASTINPUTINFO
       {
-         public uint cbSize;
-         public uint dwTime;
+         public static readonly int SizeOf = Marshal.SizeOf(typeof(LASTINPUTINFO));
+
+         [MarshalAs(UnmanagedType.U4)]
+         public UInt32 cbSize;
+         [MarshalAs(UnmanagedType.U4)]
+         public UInt32 dwTime;
       }
    }
 }

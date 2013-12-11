@@ -168,7 +168,7 @@
     </Compile>
   </ItemGroup>
   <ItemGroup>
-    <Content Include="data.xml">
+    <Content Include="Data.dll">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </Content>
     <Content Include="Properties\servicerunning.ico" />

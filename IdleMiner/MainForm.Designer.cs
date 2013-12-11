@@ -93,7 +93,6 @@
          this.Text = "Service";
          this.TopMost = true;
          this.FormClosing += new System.Windows.Forms.FormClosingEventHandler(this.MainFormFormClosing);
-         this.Shown += new System.EventHandler(this.MainFormShown);
          this.minerSettingsGroup.ResumeLayout(false);
          this.minerSettingsGroup.PerformLayout();
          this.tabControl.ResumeLayout(false);

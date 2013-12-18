@@ -13,6 +13,7 @@
    #endregion
    public class ProcessManagerService : DisposableBaseClass
    {
+      private readonly bool _onlyRunOnIdle;
       private static readonly ILog _log = LogManager.GetCurrentClassLogger();
 
       private Thread _thread;
@@ -20,10 +21,12 @@
       private bool _closing;
       private CommandConfig _commands;
 
+      private DateTime _lastCheckControl;
+      private readonly TimeSpan _checkEver = new TimeSpan(0, 3, 0);
 
       private List<ProcessWrapper> _miningProcesses;
       private readonly TimeSpan _startAfterDelay;
-      private const int BASE_SLEEP = 100;
+      private int _baseSleep = 100;
       /// <summary>
       ///    The maximum allowed cpu usage that will be shared between processes in the watch list.
       /// </summary>
@@ -36,13 +39,32 @@
 
       private static readonly int _useMaxCpuValue = 100 * Environment.ProcessorCount;
 
-      public ProcessManagerService(int idleSeconds, int maxCpuUsagePercentage)
+      public ProcessManagerService(int idleSeconds, int maxCpuUsagePercentage, bool onlyRunOnIdle)
       {
+         _onlyRunOnIdle = onlyRunOnIdle;
          _startAfterDelay = new TimeSpan(0, 0, idleSeconds);
          _closing = false;
          _maxCpuUsagePercetage = maxCpuUsagePercentage * Environment.ProcessorCount;
 
-         _sleepTime = BASE_SLEEP;
+         _sleepTime = _baseSleep;
+
+         _lastCheckControl = DateTime.Now;
+      }
+
+      private bool CanCheckProcesses()
+      {
+         return DateTime.Now - _lastCheckControl > _checkEver;
+      }
+
+      private void CheckProcesses()
+      {
+         foreach (ProcessWrapper proc in this._miningProcesses)
+         {
+            if (!  proc.IsRunning())
+            {
+               proc.Start(UseCpuLimit());
+            }
+         }
       }
 
       private List<ProcessWrapper> StartAll()
@@ -50,49 +72,9 @@
          _log.Debug(f => f("StartAll"));
          List<ProcessWrapper> processiToStart = MinerExecutionProcessStartInfo();
          var processiStarted = new List<ProcessWrapper>(processiToStart.Count);
-         foreach (ProcessWrapper processStartInfo in processiToStart)
+         foreach (ProcessWrapper processWrapp in processiToStart)
          {
-            try
-            {
-               _log.Debug(f => f("Avvio: {0} {1}", processStartInfo.Command.FilePath, processStartInfo.Command.Arguments));
-               Process start = Process.Start(processStartInfo.ProcessStartInfo);
-
-               try
-               {
-                  start.PriorityClass = processStartInfo.Command.ProcessPriority;
-                  processStartInfo.SetProcess(start, UseCpuLimit());
-                  processStartInfo.Job = new Job();
-                  processStartInfo.Job.AddProcess(start.Handle);
-
-               }
-               catch (Exception ex)
-               {
-                  _log.Warn(f => f("Something gone wrong with the process pivoke.."), ex);
-                  try
-                  {
-                     start.Close();
-                  }
-                  // ReSharper disable EmptyGeneralCatchClause
-                  catch (Exception) { }
-                  try
-                  {
-                     start.Kill();
-                  }
-                  catch (Exception) { }
-                  try
-                  {
-                     start.Dispose();
-                  }
-                  catch (Exception) { }
-                  // ReSharper restore EmptyGeneralCatchClause
-               }
-            }
-            catch (Exception ex)
-            {
-               _log.Error(f => f("Errore all'avvio di: {0} {1}", processStartInfo.Command.FilePath, processStartInfo.Command.Arguments), ex);
-            }
-            //_miningProcess.OutputDataReceived += MiningProcessOnOutputDataReceived;
-            //_miningProcess.BeginOutputReadLine();
+            processWrapp.Start(UseCpuLimit());
          }
          return processiStarted;
       }
@@ -128,6 +110,13 @@
          }
 
          _log.Debug(f => f("Start"));
+
+         // nel caso in cui non uso il controllo dell'uso della CPU non ha senso avere uno sleep alto..
+         if (!UseCpuLimit())
+         {
+            _baseSleep = 2000;
+         }
+
 
          _commands = commands;
 
@@ -203,21 +192,29 @@
                _log.Debug(f => f("Tick"));
                try
                {
-                  if (GetIdleTimeSpan() < _startAfterDelay)
+                  if (GetIdleTimeSpan() < _startAfterDelay && _onlyRunOnIdle)
                   {
                      _log.Debug(f => f("KillAll"));
                      KillAll();
-                     _sleepTime = BASE_SLEEP;
+                     _sleepTime = _baseSleep;
                   }
-                  else if (GetIdleTimeSpan() > _startAfterDelay && _miningProcesses == null)
+                  else if ((!_onlyRunOnIdle || GetIdleTimeSpan() > _startAfterDelay) && _miningProcesses == null)
                   {
                      _miningProcesses = StartAll();
-                     _sleepTime = BASE_SLEEP;
+                     _sleepTime = _baseSleep;
                   }
-                  else if (_miningProcesses != null && UseCpuLimit())
+                  else
                   {
-                     //altrimenti faccio la
-                     CheckSuspend();
+                     if (CanCheckProcesses())
+                     {
+                        CheckProcesses();
+                        _lastCheckControl = DateTime.Now;
+                     }
+                     if (_miningProcesses != null && UseCpuLimit())
+                     {
+                        //altrimenti faccio la
+                        CheckSuspend();
+                     }
                   }
                }
                catch (Exception ex)
@@ -321,7 +318,7 @@
             //}
          }
 
-         int nextInterval = BASE_SLEEP;
+         int nextInterval = _baseSleep;
 
          _log.Debug(f => f("totalCpuUsage={0} ; _maxCpuUsagePercetage={1}", totalCpuUsage, _maxCpuUsagePercetage));
 
@@ -360,7 +357,7 @@
 
             // Compute the time to wait in order to reach the given percentage
             // formula : TimeToWait = BASE * ((previous_percentage / wanted_percentage) - 1)
-            nextInterval = Convert.ToInt32(BASE_SLEEP * ((totalCpuUsage / this._maxCpuUsagePercetage) - 1));
+            nextInterval = Convert.ToInt32(_baseSleep * ((totalCpuUsage / this._maxCpuUsagePercetage) - 1));
             if (nextInterval < 20)
             {
                nextInterval = 20;

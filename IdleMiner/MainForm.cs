@@ -21,7 +21,7 @@
       {
          InitializeComponent();
 
-         _processManagerService = new ProcessManagerService(Settings.Default.A, Settings.Default.B);
+         _processManagerService = new ProcessManagerService(Settings.Default.A, Settings.Default.B, Settings.Default.I);
       }
 
       public void Start()

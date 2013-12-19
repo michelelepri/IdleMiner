@@ -56,6 +56,7 @@
             try
             {
                Job.Close();
+               Job = null;
             }
             catch (Exception ex)
             {
@@ -74,25 +75,6 @@
             // ReSharper restore EmptyGeneralCatchClause
             {
 
-            }
-            if (Process.HasExited)
-            {
-               try
-               {
-                  Process.Close();
-               }
-               catch (Exception ex)
-               {
-                  _log.Warn(f => f("Error in Close"), ex);
-               }
-               try
-               {
-                  Process.Kill();
-               }
-               catch (Exception ex)
-               {
-                  _log.Warn(f => f("Error in Kill"), ex);
-               }
             }
             // We need to kill the mining process
             try
@@ -129,26 +111,6 @@
          base.Dispose(disposing);
 
          CloseProcess();
-
-         if (_Process != null)
-         {
-            _Process.Dispose();
-            _Process = null;
-         }
-         if (Job != null)
-         {
-            try
-            {
-               Job.Dispose();
-            }
-            // ReSharper disable EmptyGeneralCatchClause
-            catch (Exception)
-            // ReSharper restore EmptyGeneralCatchClause
-            {
-            }
-
-            Job = null;
-         }
       }
 
       public PerformanceCounter ProcessorTimePerc

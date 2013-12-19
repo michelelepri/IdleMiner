@@ -54,7 +54,7 @@
          {
             try
             {
-               _log.Debug(f => f("Avvio: {0} {1}", processStartInfo.Command.FilePath, processStartInfo.Command.Arguments));
+               _log.Info(f => f("Starting: {0} {1}", processStartInfo.Command.FilePath, processStartInfo.Command.Arguments));
                Process start = Process.Start(processStartInfo.ProcessStartInfo);
 
                try
@@ -63,7 +63,7 @@
                   processStartInfo.SetProcess(start, UseCpuLimit());
                   processStartInfo.Job = new Job();
                   processStartInfo.Job.AddProcess(start.Handle);
-
+                  processiStarted.Add(processStartInfo);
                }
                catch (Exception ex)
                {
@@ -178,6 +178,7 @@
          {
             foreach (ProcessWrapper miningProcess in _miningProcesses)
             {
+               _log.Info(f => f("Closing: {0} {1}", miningProcess.Command.FilePath, miningProcess.Command.Arguments));
                miningProcess.Dispose();
             }
          }

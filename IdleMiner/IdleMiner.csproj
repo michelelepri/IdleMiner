@@ -170,6 +170,7 @@
   <ItemGroup>
     <Content Include="Data.dll">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+      <SubType>Designer</SubType>
     </Content>
     <Content Include="Properties\servicerunning.ico" />
   </ItemGroup>

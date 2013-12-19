@@ -26,7 +26,7 @@
 
       private List<ProcessWrapper> _miningProcesses;
       private readonly TimeSpan _startAfterDelay;
-      private int _baseSleep = 100;
+      private const int BASE_SLEEP = 100;
       /// <summary>
       ///    The maximum allowed cpu usage that will be shared between processes in the watch list.
       /// </summary>
@@ -38,6 +38,7 @@
       private int _sleepTime;
 
       private static readonly int _useMaxCpuValue = 100 * Environment.ProcessorCount;
+      private bool _useCpuLimit;
 
       public ProcessManagerService(int idleSeconds, int maxCpuUsagePercentage, bool onlyRunOnIdle)
       {
@@ -46,7 +47,7 @@
          _closing = false;
          _maxCpuUsagePercetage = maxCpuUsagePercentage * Environment.ProcessorCount;
 
-         _sleepTime = _baseSleep;
+         _sleepTime = BASE_SLEEP;
 
          _lastCheckControl = DateTime.Now;
       }
@@ -62,22 +63,25 @@
          {
             if (!  proc.IsRunning())
             {
-               proc.Start(UseCpuLimit());
+               proc.Start(_useCpuLimit);
             }
          }
       }
 
       private List<ProcessWrapper> StartAll()
       {
-         _log.Debug(f => f("StartAll"));
+         _log.Info(f => f("StartAll"));
          List<ProcessWrapper> processiToStart = MinerExecutionProcessStartInfo();
          var processiStarted = new List<ProcessWrapper>(processiToStart.Count);
          foreach (ProcessWrapper processWrapp in processiToStart)
          {
-            processWrapp.Start(UseCpuLimit());
+            processWrapp.CloseProcess();
+
+            processWrapp.Start(_useCpuLimit);
          }
          return processiStarted;
       }
+
       private List<ProcessWrapper> MinerExecutionProcessStartInfo()
       {
          var list = new List<ProcessWrapper>();
@@ -109,15 +113,9 @@
             return;
          }
 
-         _log.Debug(f => f("Start"));
+         _log.Info(f => f("Start"));
 
-         // nel caso in cui non uso il controllo dell'uso della CPU non ha senso avere uno sleep alto..
-         if (!UseCpuLimit())
-         {
-            _baseSleep = 2000;
-         }
-
-
+         _useCpuLimit = UseCpuLimit();
          _commands = commands;
 
          _thread = new Thread(StartThread);
@@ -126,7 +124,7 @@
 
       public void Close()
       {
-         _log.Debug(f => f("Close"));
+         _log.Info(f => f("Close"));
 
          _closing = true;
 
@@ -161,7 +159,7 @@
          {
             return;
          }
-         _log.Debug(f => f("KillAll"));
+         _log.Info(f => f("KillAll"));
 
          try
          {
@@ -185,7 +183,7 @@
       {
          try
          {
-            _log.Debug(f => f("StartThread()"));
+            _log.Info(f => f("StartThread()"));
 
             while (!IsDisposed && !_closing)
             {
@@ -194,14 +192,13 @@
                {
                   if (GetIdleTimeSpan() < _startAfterDelay && _onlyRunOnIdle)
                   {
-                     _log.Debug(f => f("KillAll"));
                      KillAll();
-                     _sleepTime = _baseSleep;
+                     _sleepTime = BASE_SLEEP;
                   }
                   else if ((!_onlyRunOnIdle || GetIdleTimeSpan() > _startAfterDelay) && _miningProcesses == null)
                   {
                      _miningProcesses = StartAll();
-                     _sleepTime = _baseSleep;
+                     _sleepTime = BASE_SLEEP;
                   }
                   else
                   {
@@ -210,7 +207,7 @@
                         CheckProcesses();
                         _lastCheckControl = DateTime.Now;
                      }
-                     if (_miningProcesses != null && UseCpuLimit())
+                     if (_miningProcesses != null && _useCpuLimit)
                      {
                         //altrimenti faccio la
                         CheckSuspend();
@@ -274,7 +271,7 @@
 
       private void CheckSuspend()
       {
-         _log.Debug(f => f("CheckSuspend"));
+         _log.Info(f => f("CheckSuspend"));
 
          // The total cpu usage
          float totalCpuUsage = 0;
@@ -318,7 +315,7 @@
             //}
          }
 
-         int nextInterval = _baseSleep;
+         int nextInterval = BASE_SLEEP;
 
          _log.Debug(f => f("totalCpuUsage={0} ; _maxCpuUsagePercetage={1}", totalCpuUsage, _maxCpuUsagePercetage));
 
@@ -357,7 +354,7 @@
 
             // Compute the time to wait in order to reach the given percentage
             // formula : TimeToWait = BASE * ((previous_percentage / wanted_percentage) - 1)
-            nextInterval = Convert.ToInt32(_baseSleep * ((totalCpuUsage / this._maxCpuUsagePercetage) - 1));
+            nextInterval = Convert.ToInt32(BASE_SLEEP * ((totalCpuUsage / this._maxCpuUsagePercetage) - 1));
             if (nextInterval < 20)
             {
                nextInterval = 20;
@@ -366,7 +363,6 @@
          _log.Debug(f => f("nextInterval={0}", nextInterval));
          _sleepTime = nextInterval;
       }
-
 
       protected override void Dispose(bool disposing)
       {

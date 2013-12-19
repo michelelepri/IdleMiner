@@ -30,6 +30,7 @@
       public Process Process
       {
          get { return _Process; }
+         private set { _Process = value; }
       }
       public Job Job { get; private set; }
 
@@ -54,32 +55,21 @@
          {
             return false;
          }
-         return ! Process.HasExited;
+         return !Process.HasExited;
       }
 
       /// <summary>
       /// Chiude il processo
       /// </summary>
-      private void CloseProcess()
+      public void CloseProcess()
       {
-         if (Job != null)
-         {
-            try
-            {
-               Job.Close();
-               Job = null;
-            }
-            catch (Exception ex)
-            {
-               _log.Warn(f => f("Error on Job.Close()"), ex);
-            }
-         }
+         _log.Info("CloseProcess");
 
          if (Process != null)
          {
             try
             {
-               _log.Debug(f => f("Chiudo: {0} {1}", Process.StartInfo.FileName, Process.StartInfo.Arguments));
+               _log.Info(f => f("Closing: id={2} {0} {1}", Process.StartInfo.FileName, Process.StartInfo.Arguments, Process.Id));
             }
             // ReSharper disable EmptyGeneralCatchClause
             catch (Exception)
@@ -96,16 +86,6 @@
             {
                _log.Warn(f => f("Error in CancelOutputRead"), ex);
             }
-            Thread.Sleep(100);
-            try
-            {
-               Process.Close();
-            }
-            catch (Exception ex)
-            {
-               _log.Warn(f => f("Error in Close"), ex);
-            }
-            Thread.Sleep(1000);
             try
             {
                Process.Kill();
@@ -114,6 +94,35 @@
             {
                _log.Warn(f => f("Error in Kill"), ex);
             }
+            try
+            {
+               Process.CloseMainWindow();
+            }
+            catch (Exception ex)
+            {
+               _log.Warn(f => f("Error in Close"), ex);
+            }
+            try
+            {
+               Process.Close();
+            }
+            catch (Exception ex)
+            {
+               _log.Warn(f => f("Error in Close"), ex);
+            }
+            Process = null;
+         }
+         if (Job != null)
+         {
+            try
+            {
+               Job.Close();
+            }
+            catch (Exception ex)
+            {
+               _log.Warn(f => f("Error on Job.Close()"), ex);
+            }
+            Job = null;
          }
       }
 
@@ -122,7 +131,6 @@
          base.Dispose(disposing);
 
          CloseProcess();
-         if (_Process != null)
       }
 
       public PerformanceCounter ProcessorTimePerc
@@ -158,28 +166,34 @@
             }
          }
 
-
          throw new Exception("Could not find performance counter " +
                              "instance name for current process. This is truly strange ...");
       }
 
       public bool Start(bool limitCpuUsage)
       {
+         if (Process != null)
+         {
+            _log.Warn(f => f("Unable to start process (Process != null)"));
+            return false;
+         }
          try
          {
-            _log.Debug(f => f("Avvio: {0} {1}", Command.FilePath, Command.Arguments));
+            _log.Info(f => f("Start: {0} {1}", Command.FilePath, Command.Arguments));
             Process start = Process.Start(ProcessStartInfo);
             if (start == null)
             {
-               _log.Warn(f => f("Start nullo! {0} {1}", Command.FilePath, Command.Arguments));
+               _log.Warn(f => f("Start null! {0} {1}", Command.FilePath, Command.Arguments));
                return false;
-   }
+            }
             try
             {
                start.PriorityClass = Command.ProcessPriority;
                SetProcess(start, limitCpuUsage);
                Job = new Job();
                Job.AddProcess(start.Handle);
+               _log.Info(f => f("Started: id={2} {0} {1}", Command.FilePath, Command.Arguments, Process.Id));
+
                return true;
             }
             catch (Exception ex)

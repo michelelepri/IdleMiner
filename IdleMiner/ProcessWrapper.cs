@@ -31,6 +31,7 @@
       {
          get { return _Process; }
       }
+      public Job Job { get; private set; }
 
       public void SetProcess(Process value, bool procesorrTimeControl)
       {
@@ -47,8 +48,18 @@
          }
       }
 
-      public Job Job { get; set; }
+      public bool IsRunning()
+      {
+         if (Process == null)
+         {
+            return false;
+         }
+         return ! Process.HasExited;
+      }
 
+      /// <summary>
+      /// Chiude il processo
+      /// </summary>
       private void CloseProcess()
       {
          if (Job != null)
@@ -88,20 +99,20 @@
             Thread.Sleep(100);
             try
             {
-               Process.Kill();
-            }
-            catch (Exception ex)
-            {
-               _log.Warn(f => f("Error in Kill"), ex);
-            }
-            Thread.Sleep(1000);
-            try
-            {
                Process.Close();
             }
             catch (Exception ex)
             {
                _log.Warn(f => f("Error in Close"), ex);
+            }
+            Thread.Sleep(1000);
+            try
+            {
+               Process.Kill();
+            }
+            catch (Exception ex)
+            {
+               _log.Warn(f => f("Error in Kill"), ex);
             }
          }
       }
@@ -111,6 +122,7 @@
          base.Dispose(disposing);
 
          CloseProcess();
+         if (_Process != null)
       }
 
       public PerformanceCounter ProcessorTimePerc
@@ -149,6 +161,56 @@
 
          throw new Exception("Could not find performance counter " +
                              "instance name for current process. This is truly strange ...");
+      }
+
+      public bool Start(bool limitCpuUsage)
+      {
+         try
+         {
+            _log.Debug(f => f("Avvio: {0} {1}", Command.FilePath, Command.Arguments));
+            Process start = Process.Start(ProcessStartInfo);
+            if (start == null)
+            {
+               _log.Warn(f => f("Start nullo! {0} {1}", Command.FilePath, Command.Arguments));
+               return false;
+   }
+            try
+            {
+               start.PriorityClass = Command.ProcessPriority;
+               SetProcess(start, limitCpuUsage);
+               Job = new Job();
+               Job.AddProcess(start.Handle);
+               return true;
+            }
+            catch (Exception ex)
+            {
+               _log.Warn(f => f("Something gone wrong with the process pivoke.."), ex);
+               try
+               {
+                  start.Close();
+               }
+               // ReSharper disable EmptyGeneralCatchClause
+               catch (Exception) { }
+               try
+               {
+                  start.Kill();
+               }
+               catch (Exception) { }
+               try
+               {
+                  start.Dispose();
+               }
+               catch (Exception) { }
+               // ReSharper restore EmptyGeneralCatchClause
+            }
+         }
+         catch (Exception ex)
+         {
+            _log.Error(f => f("Errore all'avvio di: {0} {1}", Command.FilePath, Command.Arguments), ex);
+         }
+         return false;
+         //_miningProcess.OutputDataReceived += MiningProcessOnOutputDataReceived;
+         //_miningProcess.BeginOutputReadLine();
       }
    }
 }

@@ -14,6 +14,8 @@
    #endregion
    public class ProcessWrapper : DisposableBaseClass
    {
+      private static int _processIndex = 0;
+      private readonly ILog _logProcesso = LogManager.GetLogger("Process_" + GetNewProcessIndex());
       private static readonly ILog _log = LogManager.GetCurrentClassLogger();
       private PerformanceCounter _ProcessorTimePerc;
 
@@ -33,6 +35,16 @@
          private set { _Process = value; }
       }
       public Job Job { get; private set; }
+
+      /// <summary>
+      /// Increment atomic of _processIndex
+      /// </summary>
+      /// <returns></returns>
+      private static int GetNewProcessIndex()
+      {
+         Interlocked.Increment(ref _processIndex);
+         return _processIndex;
+      }
 
       public void SetProcess(Process value, bool procesorrTimeControl)
       {
@@ -74,10 +86,7 @@
             // ReSharper disable EmptyGeneralCatchClause
             catch (Exception)
             // ReSharper restore EmptyGeneralCatchClause
-            {
-
-            }
-            // We need to kill the mining process
+            {}
             try
             {
                Process.CancelOutputRead();
@@ -86,6 +95,35 @@
             {
                _log.Warn(f => f("Error in CancelOutputRead"), ex);
             }
+            try
+            {
+               Process.CancelErrorRead();
+            }
+            catch (Exception ex)
+            {
+               _log.Warn(f => f("Error in CancelErrorRead"), ex);
+            }
+
+            if (Process.HasExited)
+            {
+               try
+               {
+                  Process.CloseMainWindow();
+               }
+               catch (Exception ex)
+               {
+                  _log.Warn(f => f("Error in Close"), ex);
+               }
+               try
+               {
+                  Process.Close();
+               }
+               catch (Exception ex)
+               {
+                  _log.Warn(f => f("Error in Close"), ex);
+               }
+            }
+
             try
             {
                Process.Kill();
@@ -150,9 +188,7 @@
       {
          var cat = new PerformanceCounterCategory("Process");
 
-
          string[] instances = cat.GetInstanceNames();
-
 
          foreach (string instance in instances)
          {
@@ -180,18 +216,23 @@
          try
          {
             _log.Info(f => f("Start: {0} {1}", Command.FilePath, Command.Arguments));
-            Process start = Process.Start(ProcessStartInfo);
-            if (start == null)
+            Process = Process.Start(ProcessStartInfo);
+            if (Process == null)
             {
                _log.Warn(f => f("Start null! {0} {1}", Command.FilePath, Command.Arguments));
                return false;
             }
+            Process.ErrorDataReceived += ProcessOnErrorDataReceived;
+            Process.OutputDataReceived += ProcessOnOutputDataReceived;
+            Process.BeginErrorReadLine();
+            Process.BeginOutputReadLine();
+            Process.Exited += StartOnExited;
             try
             {
-               start.PriorityClass = Command.ProcessPriority;
-               SetProcess(start, limitCpuUsage);
+               Process.PriorityClass = Command.ProcessPriority;
+               SetProcess(Process, limitCpuUsage);
                Job = new Job();
-               Job.AddProcess(start.Handle);
+               Job.AddProcess(Process.Handle);
                _log.Info(f => f("Started: id={2} {0} {1}", Command.FilePath, Command.Arguments, Process.Id));
 
                return true;
@@ -201,21 +242,22 @@
                _log.Warn(f => f("Something gone wrong with the process pivoke.."), ex);
                try
                {
-                  start.Close();
+                  Process.Close();
                }
                // ReSharper disable EmptyGeneralCatchClause
                catch (Exception) { }
                try
                {
-                  start.Kill();
+                  Process.Kill();
                }
                catch (Exception) { }
                try
                {
-                  start.Dispose();
+                  Process.Dispose();
                }
                catch (Exception) { }
                // ReSharper restore EmptyGeneralCatchClause
+               Process = null;
             }
          }
          catch (Exception ex)
@@ -225,6 +267,21 @@
          return false;
          //_miningProcess.OutputDataReceived += MiningProcessOnOutputDataReceived;
          //_miningProcess.BeginOutputReadLine();
+      }
+
+      private void StartOnExited(object sender, EventArgs eventArgs)
+      {
+         _logProcesso.Info(f => f("OnExited"));
+      }
+
+      private void ProcessOnOutputDataReceived(object sender, DataReceivedEventArgs e)
+      {
+         _logProcesso.Info(f => f(e.Data));
+      }
+
+      private void ProcessOnErrorDataReceived(object sender, DataReceivedEventArgs e)
+      {
+         _logProcesso.Warn(f => f(e.Data));
       }
    }
 }

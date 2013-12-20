@@ -77,7 +77,10 @@
          {
             processWrapp.CloseProcess();
 
-            processWrapp.Start(_useCpuLimit);
+            if (processWrapp.Start(_useCpuLimit))
+            {
+               processiStarted.Add(processWrapp);
+            }
          }
          return processiStarted;
       }
@@ -97,11 +100,12 @@
       {
          var processStartInfo = new ProcessStartInfo(command.FilePath, command.Arguments)
          {
-
             UseShellExecute = false,
             CreateNoWindow = true,
             WindowStyle = ProcessWindowStyle.Hidden,
             RedirectStandardOutput = true,
+            RedirectStandardError = true,
+            ErrorDialog = false,
          };
          return new ProcessWrapper() { ProcessStartInfo = processStartInfo, Command = command };
       }

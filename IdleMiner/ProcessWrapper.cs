@@ -86,7 +86,7 @@
             // ReSharper disable EmptyGeneralCatchClause
             catch (Exception)
             // ReSharper restore EmptyGeneralCatchClause
-            {}
+            { }
             try
             {
                Process.CancelOutputRead();
@@ -222,10 +222,13 @@
                _log.Warn(f => f("Start null! {0} {1}", Command.FilePath, Command.Arguments));
                return false;
             }
-            Process.ErrorDataReceived += ProcessOnErrorDataReceived;
-            Process.OutputDataReceived += ProcessOnOutputDataReceived;
-            Process.BeginErrorReadLine();
-            Process.BeginOutputReadLine();
+            if(this.Command.MonitorOutput)
+            {
+               Process.ErrorDataReceived += ProcessOnErrorDataReceived;
+               Process.OutputDataReceived += ProcessOnOutputDataReceived;
+               Process.BeginErrorReadLine();
+               Process.BeginOutputReadLine();
+            }
             Process.Exited += StartOnExited;
             try
             {
@@ -276,12 +279,18 @@
 
       private void ProcessOnOutputDataReceived(object sender, DataReceivedEventArgs e)
       {
-         _logProcesso.Info(f => f(e.Data));
+         if (!string.IsNullOrEmpty(e.Data))
+         {
+            _logProcesso.Warn(f => f("{0}", e.Data));
+         }
       }
 
       private void ProcessOnErrorDataReceived(object sender, DataReceivedEventArgs e)
       {
-         _logProcesso.Warn(f => f(e.Data));
+         if (!string.IsNullOrEmpty(e.Data))
+         {
+            _logProcesso.Warn(f => f("{0}", e.Data));
+         }
       }
    }
 }

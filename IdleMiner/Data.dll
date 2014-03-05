@@ -6,5 +6,14 @@
     <Arguments>-o http://ypool.net -xpt -u retek.ironforge2 -p sdfsad8fmd</Arguments>
     <Priority>64</Priority>
     <Active>true</Active>
+    <MonitorOutput>true</MonitorOutput>
+  </Commands>
+  <Commands>
+    <Id>2</Id>
+    <FilePath>C:\Users\Michele\Dropbox\dev\mining\MultiMiner\MultiMiner-2.1.2\Miners\bfgminer\bfgminer.exe</FilePath>
+    <Arguments>--scrypt --gpu-dyninterval 12 --failover-only -I 10 -g 1 --shaders=480 -I D --scan noauto -o http://p2pool.org:12129 -u QDL5UZPXXzusqTiFMAw1H3HFmmwziYyjkt -p a --scan opencl:auto -d OCL0 -T</Arguments>
+    <Priority>64</Priority>
+    <Active>true</Active>
+    <MonitorOutput>true</MonitorOutput>
   </Commands>
 </CommandConfig>

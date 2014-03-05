@@ -4,6 +4,10 @@
 
    public partial class CommandConfig
    {
+      partial class CommandsDataTable
+      {
+      }
+   
       partial class CommandsRow
       {
          /// <summary>

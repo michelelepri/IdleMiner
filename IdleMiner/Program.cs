@@ -7,6 +7,7 @@
    using System.Threading;
    using System.Windows.Forms;
    using Common.Logging;
+   using Service.Properties;
 
    #endregion
    static class Program
@@ -56,26 +57,39 @@
          Application.EnableVisualStyles();
          Application.SetCompatibleTextRenderingDefault(false);
 
-         try
+         if (Settings.Default.SingleInstance)
          {
-            using (new SingleGlobalInstance(1000)) //1000ms timeout on global lock
+            try
             {
-               var form = new MainForm { ForseInvisibility = true};
-               form.Start();
-               Application.Run(form);
-               Environment.Exit(0);
+               using (new SingleGlobalInstance(1000)) //1000ms timeout on global lock
+               {
+                  Start();
+                  Environment.Exit(0);
+               }
+            }
+            catch (TimeoutException)
+            {
+               _log.Info(f => f("Already started"));
+               Environment.Exit(1);
+            }
+            catch (Exception ex)
+            {
+               _log.Debug(f => f("Error"), ex);
+               Environment.Exit(2);
             }
          }
-         catch (TimeoutException)
+         else
          {
-            _log.Debug(f => f("Already started"));
-            Environment.Exit(1);
+            Start();
          }
-         catch (Exception ex)
-         {
-            _log.Debug(f => f("Error"), ex);
-            Environment.Exit(2);
-         }
+      }
+
+      private static void Start()
+      {
+         var form = new MainForm { ForseInvisibility = true };
+         form.Start();
+         Application.Run(form);
+         Environment.Exit(0);
       }
 
       private static void ApplicationOnThreadException(object sender, ThreadExceptionEventArgs e)

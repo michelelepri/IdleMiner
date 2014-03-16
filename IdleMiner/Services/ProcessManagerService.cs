@@ -7,6 +7,7 @@
    using System.Diagnostics;
    using System.Runtime.InteropServices;
    using System.Threading;
+   using System.Windows.Forms;
    using Common.Logging;
    using Service;
 
@@ -52,6 +53,20 @@
          _lastCheckControl = DateTime.Now;
       }
 
+      /// <summary>
+      /// Indicates if we're running on battery power.
+      /// If we are, then disable CPU wasting things like animations, background operations, network, I/O, etc
+      /// </summary>
+      public static bool IsRunningOnBattery
+      {
+         get
+         {
+            PowerLineStatus pls = SystemInformation.PowerStatus.PowerLineStatus;
+
+            //Offline means running on battery
+            return (pls == PowerLineStatus.Offline);
+         }
+      }
       private bool CanCheckProcesses()
       {
          return DateTime.Now - _lastCheckControl > _checkEver;
@@ -194,7 +209,7 @@
                _log.Debug(f => f("Tick"));
                try
                {
-                  if (GetIdleTimeSpan() < _startAfterDelay && _onlyRunOnIdle)
+                  if ((GetIdleTimeSpan() < _startAfterDelay && _onlyRunOnIdle) || IsRunningOnBattery)
                   {
                      KillAll();
                      _sleepTime = BASE_SLEEP;

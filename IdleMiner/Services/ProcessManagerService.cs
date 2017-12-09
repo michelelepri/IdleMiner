@@ -121,8 +121,12 @@
             RedirectStandardOutput = true,
             RedirectStandardError = true,
             ErrorDialog = false,
+            WorkingDirectory = command.WorkingPath
          };
-         return new ProcessWrapper() { ProcessStartInfo = processStartInfo, Command = command };
+         return new ProcessWrapper()
+         {
+            ProcessStartInfo = processStartInfo, Command = command,
+         };
       }
 
       public void Start(CommandConfig commands)

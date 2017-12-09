@@ -7,7 +7,7 @@
       partial class CommandsDataTable
       {
       }
-   
+
       partial class CommandsRow
       {
          /// <summary>
@@ -18,14 +18,7 @@
          /// BelowNormal = 16384,
          /// AboveNormal = 32768,
          /// </summary>
-         public ProcessPriorityClass ProcessPriority
-         {
-            get
-            {
-               return (ProcessPriorityClass)this.Priority;
-            }
-         }
-
+         public ProcessPriorityClass ProcessPriority => (ProcessPriorityClass)this.Priority;
       }
    }
 }

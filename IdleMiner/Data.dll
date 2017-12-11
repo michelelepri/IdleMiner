@@ -1,19 +1,13 @@
 <?xml version="1.0" standalone="yes"?>
 <CommandConfig xmlns="http://tempuri.org/CommandConfig.xsd">
-  <Commands>
-    <Id>1</Id>
-    <FilePath>C:\Users\Michele\dev\mining\jhPrimeminer\jhPrimeminer_RdBBeta4.0F2_x64-AVX\jhPrimeminer.exe</FilePath>
-    <Arguments>-o http://ypool.net -xpt -u retek.ironforge2 -p sdfsad8fmd</Arguments>
-    <Priority>64</Priority>
-    <Active>true</Active>
-    <MonitorOutput>true</MonitorOutput>
-  </Commands>
-  <Commands>
-    <Id>2</Id>
-    <FilePath>C:\Users\Michele\Dropbox\dev\mining\MultiMiner\MultiMiner-2.1.2\Miners\bfgminer\bfgminer.exe</FilePath>
-    <Arguments>--scrypt --gpu-dyninterval 12 --failover-only -I 10 -g 1 --shaders=480 -I D --scan noauto -o http://p2pool.org:12129 -u QDL5UZPXXzusqTiFMAw1H3HFmmwziYyjkt -p a --scan opencl:auto -d OCL0 -T</Arguments>
-    <Priority>64</Priority>
-    <Active>true</Active>
-    <MonitorOutput>true</MonitorOutput>
-  </Commands>
+   <Commands>
+      <Id>1</Id>
+      <FilePath>cmd</FilePath>
+      <Arguments>/c C:\Users\retek\dev\mining\MultiPoolMinerV2.7.0.2\Start-retek-if.bat</Arguments>
+      <WorkingPath>C:\Users\retek\dev\mining\MultiPoolMinerV2.7.0.2\</WorkingPath>
+      <Priority>32</Priority>
+      <Active>true</Active>
+      <MonitorOutput>false</MonitorOutput>
+      <Hide>false</Hide>
+   </Commands>
 </CommandConfig>

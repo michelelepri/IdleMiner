@@ -26,7 +26,7 @@
       private readonly TimeSpan _checkEver = new TimeSpan(0, 3, 0);
 
       private List<ProcessWrapper> _miningProcesses;
-      private readonly TimeSpan _startAfterDelay;
+      private readonly int _maxIdleMS;
       private const int BASE_SLEEP = 100;
       /// <summary>
       ///    The maximum allowed cpu usage that will be shared between processes in the watch list.
@@ -44,7 +44,7 @@
       public ProcessManagerService(int idleSeconds, int maxCpuUsagePercentage, bool onlyRunOnIdle)
       {
          _onlyRunOnIdle = onlyRunOnIdle;
-         _startAfterDelay = new TimeSpan(0, 0, idleSeconds);
+         _maxIdleMS = idleSeconds * 1000;
          _closing = false;
          _maxCpuUsagePercetage = maxCpuUsagePercentage * Environment.ProcessorCount;
 
@@ -115,12 +115,12 @@
       {
          var processStartInfo = new ProcessStartInfo(command.FilePath, command.Arguments)
          {
-            UseShellExecute = false,
-            CreateNoWindow = true,
-            WindowStyle = ProcessWindowStyle.Hidden,
-            RedirectStandardOutput = true,
-            RedirectStandardError = true,
-            ErrorDialog = false,
+            UseShellExecute = true,
+            CreateNoWindow = command.Hide,
+            WindowStyle = command.Hide ? ProcessWindowStyle.Hidden : ProcessWindowStyle.Minimized,
+            RedirectStandardOutput = command.MonitorOutput,
+            RedirectStandardError = command.MonitorOutput,
+            ErrorDialog = ! command.Hide,
             WorkingDirectory = command.WorkingPath
          };
          return new ProcessWrapper()
@@ -213,12 +213,14 @@
                _log.Debug(f => f("Tick"));
                try
                {
-                  if ((GetIdleTimeSpan() < _startAfterDelay && _onlyRunOnIdle) || IsRunningOnBattery)
+                  var msIdle = GetIdleTimeSpan();
+                  if ((msIdle < _maxIdleMS && _onlyRunOnIdle) || IsRunningOnBattery)
                   {
+                     _log.Debug(f => f("{0}", msIdle));
                      KillAll();
                      _sleepTime = BASE_SLEEP;
                   }
-                  else if ((!_onlyRunOnIdle || GetIdleTimeSpan() > _startAfterDelay) && _miningProcesses == null)
+                  else if ((!_onlyRunOnIdle || msIdle > _maxIdleMS) && _miningProcesses == null)
                   {
                      _miningProcesses = StartAll();
                      _sleepTime = BASE_SLEEP;
@@ -277,7 +279,7 @@
          }
       }
 
-      public static TimeSpan GetIdleTimeSpan()
+      public static uint GetIdleTimeSpan()
       {
          var lastInputInfo = new LASTINPUTINFO();
          lastInputInfo.cbSize = (uint)Marshal.SizeOf(lastInputInfo);
@@ -285,11 +287,15 @@
 
          if (GetLastInputInfo(ref lastInputInfo))
          {
-            TimeSpan ts = TimeSpan.FromMilliseconds(Environment.TickCount - lastInputInfo.dwTime);
+            var tickCount = (uint)Environment.TickCount;
+            var dwTime = lastInputInfo.dwTime;
+            var ris = tickCount - dwTime;
 
-            return ts;
+            _log.Debug(f => f("{0} - {1}", tickCount, dwTime));
+
+            return ris;
          }
-         return TimeSpan.Zero;
+         return 0;
       }
 
       private void CheckSuspend()

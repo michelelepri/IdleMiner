@@ -293,6 +293,8 @@ namespace Service {
             
             private global::System.Data.DataColumn columnWorkingPath;
             
+            private global::System.Data.DataColumn columnHide;
+            
             [global::System.Diagnostics.DebuggerNonUserCodeAttribute()]
             [global::System.CodeDom.Compiler.GeneratedCodeAttribute("System.Data.Design.TypedDataSetGenerator", "15.0.0.0")]
             public CommandsDataTable() {
@@ -384,6 +386,14 @@ namespace Service {
             
             [global::System.Diagnostics.DebuggerNonUserCodeAttribute()]
             [global::System.CodeDom.Compiler.GeneratedCodeAttribute("System.Data.Design.TypedDataSetGenerator", "15.0.0.0")]
+            public global::System.Data.DataColumn HideColumn {
+                get {
+                    return this.columnHide;
+                }
+            }
+            
+            [global::System.Diagnostics.DebuggerNonUserCodeAttribute()]
+            [global::System.CodeDom.Compiler.GeneratedCodeAttribute("System.Data.Design.TypedDataSetGenerator", "15.0.0.0")]
             [global::System.ComponentModel.Browsable(false)]
             public int Count {
                 get {
@@ -419,7 +429,7 @@ namespace Service {
             
             [global::System.Diagnostics.DebuggerNonUserCodeAttribute()]
             [global::System.CodeDom.Compiler.GeneratedCodeAttribute("System.Data.Design.TypedDataSetGenerator", "15.0.0.0")]
-            public CommandsRow AddCommandsRow(int Id, string FilePath, string Arguments, int Priority, bool Active, bool MonitorOutput, string WorkingPath) {
+            public CommandsRow AddCommandsRow(int Id, string FilePath, string Arguments, int Priority, bool Active, bool MonitorOutput, string WorkingPath, bool Hide) {
                 CommandsRow rowCommandsRow = ((CommandsRow)(this.NewRow()));
                 object[] columnValuesArray = new object[] {
                         Id,
@@ -428,7 +438,8 @@ namespace Service {
                         Priority,
                         Active,
                         MonitorOutput,
-                        WorkingPath};
+                        WorkingPath,
+                        Hide};
                 rowCommandsRow.ItemArray = columnValuesArray;
                 this.Rows.Add(rowCommandsRow);
                 return rowCommandsRow;
@@ -458,6 +469,7 @@ namespace Service {
                 this.columnActive = base.Columns["Active"];
                 this.columnMonitorOutput = base.Columns["MonitorOutput"];
                 this.columnWorkingPath = base.Columns["WorkingPath"];
+                this.columnHide = base.Columns["Hide"];
             }
             
             [global::System.Diagnostics.DebuggerNonUserCodeAttribute()]
@@ -477,6 +489,8 @@ namespace Service {
                 base.Columns.Add(this.columnMonitorOutput);
                 this.columnWorkingPath = new global::System.Data.DataColumn("WorkingPath", typeof(string), null, global::System.Data.MappingType.Element);
                 base.Columns.Add(this.columnWorkingPath);
+                this.columnHide = new global::System.Data.DataColumn("Hide", typeof(bool), null, global::System.Data.MappingType.Element);
+                base.Columns.Add(this.columnHide);
                 this.Constraints.Add(new global::System.Data.UniqueConstraint("CommandsKey11", new global::System.Data.DataColumn[] {
                                 this.columnId}, false));
                 this.columnId.AllowDBNull = false;
@@ -730,6 +744,22 @@ namespace Service {
             
             [global::System.Diagnostics.DebuggerNonUserCodeAttribute()]
             [global::System.CodeDom.Compiler.GeneratedCodeAttribute("System.Data.Design.TypedDataSetGenerator", "15.0.0.0")]
+            public bool Hide {
+                get {
+                    try {
+                        return ((bool)(this[this.tableCommands.HideColumn]));
+                    }
+                    catch (global::System.InvalidCastException e) {
+                        throw new global::System.Data.StrongTypingException("Il valore della colonna \'Hide\' nella tabella \'Commands\' è DBNull.", e);
+                    }
+                }
+                set {
+                    this[this.tableCommands.HideColumn] = value;
+                }
+            }
+            
+            [global::System.Diagnostics.DebuggerNonUserCodeAttribute()]
+            [global::System.CodeDom.Compiler.GeneratedCodeAttribute("System.Data.Design.TypedDataSetGenerator", "15.0.0.0")]
             public bool IsFilePathNull() {
                 return this.IsNull(this.tableCommands.FilePathColumn);
             }
@@ -798,6 +828,18 @@ namespace Service {
             [global::System.CodeDom.Compiler.GeneratedCodeAttribute("System.Data.Design.TypedDataSetGenerator", "15.0.0.0")]
             public void SetWorkingPathNull() {
                 this[this.tableCommands.WorkingPathColumn] = global::System.Convert.DBNull;
+            }
+            
+            [global::System.Diagnostics.DebuggerNonUserCodeAttribute()]
+            [global::System.CodeDom.Compiler.GeneratedCodeAttribute("System.Data.Design.TypedDataSetGenerator", "15.0.0.0")]
+            public bool IsHideNull() {
+                return this.IsNull(this.tableCommands.HideColumn);
+            }
+            
+            [global::System.Diagnostics.DebuggerNonUserCodeAttribute()]
+            [global::System.CodeDom.Compiler.GeneratedCodeAttribute("System.Data.Design.TypedDataSetGenerator", "15.0.0.0")]
+            public void SetHideNull() {
+                this[this.tableCommands.HideColumn] = global::System.Convert.DBNull;
             }
         }
         

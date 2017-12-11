@@ -22,6 +22,7 @@
               <xs:element name="Active" msprop:Generator_ColumnVarNameInTable="columnActive" msprop:Generator_ColumnPropNameInRow="Active" msprop:Generator_ColumnPropNameInTable="ActiveColumn" msprop:Generator_UserColumnName="Active" type="xs:boolean" minOccurs="0" />
               <xs:element name="MonitorOutput" msprop:Generator_ColumnVarNameInTable="columnMonitorOutput" msprop:Generator_ColumnPropNameInRow="MonitorOutput" msprop:Generator_ColumnPropNameInTable="MonitorOutputColumn" msprop:Generator_UserColumnName="MonitorOutput" type="xs:boolean" minOccurs="0" />
               <xs:element name="WorkingPath" msprop:Generator_ColumnVarNameInTable="columnWorkingPath" msprop:Generator_ColumnPropNameInRow="WorkingPath" msprop:Generator_ColumnPropNameInTable="WorkingPathColumn" msprop:Generator_UserColumnName="WorkingPath" type="xs:string" minOccurs="0" />
+              <xs:element name="Hide" msprop:Generator_ColumnVarNameInTable="columnHide" msprop:Generator_ColumnPropNameInRow="Hide" msprop:Generator_ColumnPropNameInTable="HideColumn" msprop:Generator_UserColumnName="Hide" type="xs:boolean" minOccurs="0" />
             </xs:sequence>
           </xs:complexType>
         </xs:element>
